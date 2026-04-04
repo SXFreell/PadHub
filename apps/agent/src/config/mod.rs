@@ -1,0 +1,55 @@
+use std::fmt;
+
+#[derive(Clone, Debug)]
+pub struct PanelConfig {
+    pub sections: Vec<String>,
+}
+
+impl Default for PanelConfig {
+    fn default() -> Self {
+        Self {
+            sections: vec![
+                "volume".to_string(),
+                "media".to_string(),
+                "apps".to_string(),
+                "shortcuts".to_string(),
+            ],
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct AppConfig {
+    pub admin_bind_addr: String,
+    pub panel: PanelConfig,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            admin_bind_addr: "127.0.0.1:0".to_string(),
+            panel: PanelConfig::default(),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum AdminError {
+    LoopbackRequired,
+}
+
+impl fmt::Display for AdminError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "loopback address required for admin interface")
+    }
+}
+
+impl std::error::Error for AdminError {}
+
+pub fn validate_admin_bind_addr(addr: &str) -> Result<(), AdminError> {
+    if addr.starts_with("127.0.0.1:") || addr.starts_with("[::1]:") {
+        Ok(())
+    } else {
+        Err(AdminError::LoopbackRequired)
+    }
+}
