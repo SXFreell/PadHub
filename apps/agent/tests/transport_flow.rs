@@ -12,6 +12,12 @@ use padhub_agent::{
     transport::{self, ws::Session},
 };
 
+#[derive(serde::Deserialize)]
+struct AdminOverviewResponse {
+    status: String,
+    agent_version: String,
+}
+
 #[tokio::test]
 async fn device_info_route_returns_protocol_metadata() {
     let pairing = PairingService::new();
@@ -31,6 +37,27 @@ async fn device_info_route_returns_protocol_metadata() {
     let info: DeviceInfoResponse = from_slice(&body_bytes).unwrap();
     assert_eq!(info.device_name, "PadHub Desktop");
     assert_eq!(info.protocol_version, "1");
+}
+
+#[tokio::test]
+async fn admin_overview_route_is_available() {
+    let pairing = PairingService::new();
+    let auth = AuthService::new(pairing.devices());
+    let panel = Panel::from_config(&AppConfig::default().panel);
+    let router = transport::http::router(pairing, auth, panel);
+
+    let request = Request::builder()
+        .uri("/api/admin/overview")
+        .body(Body::empty())
+        .unwrap();
+
+    let response = router.oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+
+    let body_bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let overview: AdminOverviewResponse = from_slice(&body_bytes).unwrap();
+    assert_eq!(overview.status, "ok");
+    assert!(!overview.agent_version.is_empty());
 }
 
 #[test]

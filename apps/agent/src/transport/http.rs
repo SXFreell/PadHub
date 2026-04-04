@@ -40,6 +40,12 @@ struct CatalogResponse {
 }
 
 #[derive(Serialize)]
+struct AdminOverviewResponse {
+    status: String,
+    agent_version: String,
+}
+
+#[derive(Serialize)]
 struct ErrorResponse {
     message: String,
 }
@@ -49,6 +55,7 @@ pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Route
         .route("/api/pairing/start", post(start_pairing))
         .route("/api/pairing/confirm", post(confirm_pairing))
         .route("/api/catalog", get(catalog))
+        .route("/api/admin/overview", get(admin_overview))
         .route("/api/device-info", get(device_info))
         .layer(Extension(pairing))
         .layer(Extension(auth))
@@ -113,6 +120,13 @@ async fn catalog(
             message: "unauthorized".to_string(),
         }),
     ))
+}
+
+async fn admin_overview() -> Json<AdminOverviewResponse> {
+    Json(AdminOverviewResponse {
+        status: "ok".to_string(),
+        agent_version: env!("CARGO_PKG_VERSION").to_string(),
+    })
 }
 
 async fn device_info() -> Json<DeviceInfoResponse> {
