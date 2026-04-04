@@ -120,7 +120,7 @@ async fn admin_spa() -> Result<Html<String>, StatusCode> {
 }
 
 async fn admin_fallback(OriginalUri(uri): OriginalUri) -> Result<Html<String>, StatusCode> {
-    if uri.path().starts_with("/api/") {
+    if uri.path() == "/api" || uri.path().starts_with("/api/") {
         return Err(StatusCode::NOT_FOUND);
     }
 
