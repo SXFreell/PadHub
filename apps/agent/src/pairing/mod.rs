@@ -12,6 +12,7 @@ pub struct PairingSession {
 
 #[derive(Clone, Debug)]
 pub struct BoundDevice {
+    pub device_id: String,
     pub device_name: String,
     pub device_token: String,
 }
@@ -62,6 +63,7 @@ impl PairingService {
 
         let device_token = Uuid::new_v4().to_string();
         let bound_device = BoundDevice {
+            device_id: Uuid::new_v4().to_string(),
             device_name: session.device_name,
             device_token: device_token.clone(),
         };

@@ -83,10 +83,18 @@ async fn deleting_device_binding_invalidates_existing_token() {
     let listed_id = listed_devices
         .get("items")
         .and_then(Value::as_array)
-        .and_then(|items| items.first())
+        .and_then(|items| {
+            items.iter().find(|item| {
+                item.get("deviceName")
+                    .and_then(Value::as_str)
+                    .map(|name| name == "Tablet")
+                    .unwrap_or(false)
+            })
+        })
         .and_then(|item| item.get("deviceId"))
         .and_then(Value::as_str)
         .expect("device id should be returned by list api");
+    assert_ne!(listed_id, token);
 
     let delete_response = app
         .router()

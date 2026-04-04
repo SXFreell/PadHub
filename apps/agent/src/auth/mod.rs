@@ -23,12 +23,20 @@ impl AuthService {
         let devices = self.devices.read().await;
         devices
             .iter()
-            .map(|(device_id, device)| (device_id.clone(), device.clone()))
+            .map(|(_, device)| (device.device_id.clone(), device.clone()))
             .collect()
     }
 
     pub async fn remove_device(&self, device_id: &str) -> bool {
         let mut devices = self.devices.write().await;
-        devices.remove(device_id).is_some()
+        let token = devices
+            .iter()
+            .find(|(_, device)| device.device_id == device_id)
+            .map(|(token, _)| token.clone());
+
+        match token {
+            Some(token) => devices.remove(&token).is_some(),
+            None => false,
+        }
     }
 }

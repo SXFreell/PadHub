@@ -43,12 +43,12 @@ impl App {
     }
 
     pub fn router(&self) -> Router {
-        http::router(
-            self.pairing.clone(),
-            self.auth.clone(),
-            self.panel.clone(),
-            self.actions.clone(),
-        )
+        let pairing = self.pairing.clone();
+        let auth = self.auth.clone();
+        let panel = self.panel.clone();
+        let actions = self.actions.clone();
+
+        http::router(pairing, auth, panel, actions)
     }
 
     pub fn admin_bind_addr(&self) -> &str {
