@@ -32,6 +32,6 @@ impl App {
     }
 
     pub fn router(&self) -> Router {
-        http::router(self.pairing.clone(), self.auth.clone())
+        http::router(self.pairing.clone(), self.auth.clone(), self.panel.clone())
     }
 }

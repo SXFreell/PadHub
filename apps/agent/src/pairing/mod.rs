@@ -48,10 +48,16 @@ impl PairingService {
 
     pub async fn confirm_pairing(&self, session_id: &str, code: &str) -> Option<BoundDevice> {
         let mut sessions = self.sessions.write().await;
-        let session = match sessions.remove(session_id) {
-            Some(session) if session.code == code => session,
-            _ => return None,
+        let should_confirm = match sessions.get(session_id) {
+            Some(session) if session.code == code => true,
+            _ => false,
         };
+
+        if !should_confirm {
+            return None;
+        }
+
+        let session = sessions.remove(session_id).unwrap();
         drop(sessions);
 
         let device_token = Uuid::new_v4().to_string();

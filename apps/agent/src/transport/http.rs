@@ -7,6 +7,7 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::admin::Panel;
 use crate::auth::AuthService;
 use crate::pairing::PairingService;
 
@@ -42,13 +43,14 @@ struct ErrorResponse {
     message: String,
 }
 
-pub fn router(pairing: PairingService, auth: AuthService) -> Router {
+pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Router {
     Router::new()
         .route("/api/pairing/start", post(start_pairing))
         .route("/api/pairing/confirm", post(confirm_pairing))
         .route("/api/catalog", get(catalog))
         .layer(Extension(pairing))
         .layer(Extension(auth))
+        .layer(Extension(panel))
 }
 
 async fn start_pairing(
@@ -87,6 +89,7 @@ async fn confirm_pairing(
 
 async fn catalog(
     Extension(auth): Extension<AuthService>,
+    Extension(panel): Extension<Panel>,
     headers: HeaderMap,
 ) -> Result<Json<CatalogResponse>, (StatusCode, Json<ErrorResponse>)> {
     let token = headers
@@ -97,7 +100,7 @@ async fn catalog(
     if let Some(token) = token {
         if auth.authorize(&token).await.is_some() {
             return Ok(Json(CatalogResponse {
-                items: vec!["pairing".to_string(), "sessions".to_string()],
+                items: panel.sections.clone(),
             }));
         }
     }
