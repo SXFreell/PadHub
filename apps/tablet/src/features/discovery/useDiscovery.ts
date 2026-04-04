@@ -17,6 +17,7 @@ export function useDiscovery() {
     setState((prev) => ({ ...prev, loading: true }));
     try {
       const remote = await discoverDevices();
+      deviceStore.reset();
       remote.forEach((device) => deviceStore.addDevice(device));
       setState({
         loading: false,

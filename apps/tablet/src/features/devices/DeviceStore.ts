@@ -18,6 +18,10 @@ class DeviceStore {
   clear() {
     this.devices.clear();
   }
+
+  reset() {
+    this.clear();
+  }
 }
 
 export const deviceStore = new DeviceStore();
