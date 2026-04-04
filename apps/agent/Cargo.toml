@@ -2,12 +2,14 @@
 name = "padhub-agent"
 version = "0.1.0"
 edition = "2021"
+build = "build.rs"
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 axum = "0.7"
-tokio = { version = "1", features = ["macros", "rt"] }
+include_dir = "0.7"
+tokio = { version = "1", features = ["macros", "rt", "net"] }
 uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]

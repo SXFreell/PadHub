@@ -34,4 +34,8 @@ impl App {
     pub fn router(&self) -> Router {
         http::router(self.pairing.clone(), self.auth.clone(), self.panel.clone())
     }
+
+    pub fn admin_bind_addr(&self) -> &str {
+        &self.config.admin_bind_addr
+    }
 }

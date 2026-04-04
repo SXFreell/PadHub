@@ -1,10 +1,11 @@
 use axum::{
     extract::{Extension, Json},
     http::{HeaderMap, StatusCode},
-    response::{Html, IntoResponse},
+    response::{Html, IntoResponse, Response},
     routing::{get, post},
     Router,
 };
+use include_dir::{include_dir, Dir};
 use serde::{Deserialize, Serialize};
 
 use crate::admin::Panel;
@@ -12,7 +13,7 @@ use crate::auth::AuthService;
 use crate::discovery::{device_info_response, DeviceInfoResponse};
 use crate::pairing::PairingService;
 
-static ADMIN_INDEX: &str = include_str!("../../../admin-ui/dist/index.html");
+static ADMIN_UI_DIST: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/../admin-ui/dist");
 
 #[derive(Deserialize)]
 struct StartPairingRequest {
@@ -55,6 +56,7 @@ struct ErrorResponse {
 pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Router {
     Router::new()
         .route("/", get(admin_index))
+        .route("/assets/*path", get(admin_asset))
         .route("/api/pairing/start", post(start_pairing))
         .route("/api/pairing/confirm", post(confirm_pairing))
         .route("/api/catalog", get(catalog))
@@ -65,8 +67,34 @@ pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Route
         .layer(Extension(panel))
 }
 
-async fn admin_index() -> Html<&'static str> {
-    Html(ADMIN_INDEX)
+async fn admin_index() -> Result<Html<String>, StatusCode> {
+    let index = ADMIN_UI_DIST
+        .get_file("index.html")
+        .and_then(|file| file.contents_utf8())
+        .ok_or(StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(Html(index.to_string()))
+}
+
+async fn admin_asset(axum::extract::Path(path): axum::extract::Path<String>) -> Result<Response, StatusCode> {
+    let asset_path = format!("assets/{path}");
+    let file = ADMIN_UI_DIST
+        .get_file(asset_path.as_str())
+        .ok_or(StatusCode::NOT_FOUND)?;
+
+    let content_type = if path.ends_with(".js") {
+        "text/javascript; charset=utf-8"
+    } else if path.ends_with(".css") {
+        "text/css; charset=utf-8"
+    } else {
+        "application/octet-stream"
+    };
+
+    Ok((
+        [(axum::http::header::CONTENT_TYPE, content_type)],
+        file.contents().to_vec(),
+    )
+        .into_response())
 }
 
 async fn start_pairing(

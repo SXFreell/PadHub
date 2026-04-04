@@ -1,4 +1,7 @@
-use axum::{body::Body, http::Request};
+use axum::{
+    body::{to_bytes, Body},
+    http::{header::CONTENT_TYPE, Request},
+};
 use tower::ServiceExt;
 
 use padhub_agent::App;
@@ -13,4 +16,47 @@ async fn serves_embedded_admin_index_for_root_path() {
         .unwrap();
 
     assert_eq!(response.status(), 200);
+    assert_eq!(
+        response.headers().get(CONTENT_TYPE).unwrap(),
+        "text/html; charset=utf-8"
+    );
+
+    let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let html = String::from_utf8(body.to_vec()).unwrap();
+
+    assert!(html.contains(r#"<div id="root"></div>"#));
+    assert!(html.contains("/assets/"));
+}
+
+#[tokio::test]
+async fn serves_embedded_admin_assets() {
+    let app = App::from_default();
+    let index_response = app
+        .router()
+        .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    let body = to_bytes(index_response.into_body(), usize::MAX).await.unwrap();
+    let html = String::from_utf8(body.to_vec()).unwrap();
+    let asset_path = html
+        .split('"')
+        .find(|segment| segment.starts_with("/assets/"))
+        .expect("expected embedded asset reference");
+
+    let asset_response = app
+        .router()
+        .oneshot(
+            Request::builder()
+                .uri(asset_path)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(asset_response.status(), 200);
+    assert_eq!(
+        asset_response.headers().get(CONTENT_TYPE).unwrap(),
+        "text/javascript; charset=utf-8"
+    );
 }
