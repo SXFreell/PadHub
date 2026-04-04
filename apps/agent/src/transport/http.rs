@@ -1,8 +1,8 @@
 use axum::{
-    extract::{Extension, Json, OriginalUri},
+    extract::{Extension, Json, OriginalUri, Path},
     http::{HeaderMap, StatusCode},
     response::{Html, IntoResponse, Response},
-    routing::{get, post},
+    routing::{delete, get, post},
     Router,
 };
 use include_dir::{include_dir, Dir};
@@ -44,6 +44,18 @@ struct CatalogResponse {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AdminDevice {
+    device_id: String,
+    device_name: String,
+}
+
+#[derive(Serialize)]
+struct AdminDevicesResponse {
+    items: Vec<AdminDevice>,
+}
+
+#[derive(Serialize)]
 struct AdminOverviewResponse {
     status: String,
     agent_version: String,
@@ -74,6 +86,8 @@ pub fn router(pairing: PairingService, auth: AuthService, panel: Panel, actions:
         .route("/api/actions/execute", post(execute_action))
         .route("/api/catalog", get(catalog))
         .route("/api/admin/overview", get(admin_overview))
+        .route("/api/admin/devices", get(admin_devices))
+        .route("/api/admin/devices/:device_id", delete(delete_admin_device))
         .route("/api/admin/panel/layout", axum::routing::put(update_panel_layout))
         .route("/api/device-info", get(device_info))
         .fallback(get(admin_fallback))
@@ -174,16 +188,9 @@ async fn catalog(
     Extension(panel): Extension<Panel>,
     headers: HeaderMap,
 ) -> Result<Json<CatalogResponse>, (StatusCode, Json<ErrorResponse>)> {
-    let token = headers
-        .get(axum::http::header::AUTHORIZATION)
-        .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.strip_prefix("Bearer ").map(|t| t.to_string()));
-
-    if let Some(token) = token {
-        if auth.authorize(&token).await.is_some() {
-            return Ok(Json(CatalogResponse {
-                items: panel.sections(),
-            }));
+    if let Some(token) = bearer_token(&headers) {
+        if auth.authorize(token).await.is_some() {
+            return Ok(Json(CatalogResponse { items: panel.sections() }));
         }
     }
 
@@ -220,9 +227,29 @@ async fn update_panel_layout(
 }
 
 async fn execute_action(
+    Extension(auth): Extension<AuthService>,
     Extension(actions): Extension<ActionStore>,
+    headers: HeaderMap,
     Json(payload): Json<ExecuteActionRequest>,
 ) -> Result<StatusCode, (StatusCode, Json<ErrorResponse>)> {
+    let Some(token) = bearer_token(&headers) else {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(ErrorResponse {
+                message: "unauthorized".to_string(),
+            }),
+        ));
+    };
+
+    if auth.authorize(token).await.is_none() {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(ErrorResponse {
+                message: "unauthorized".to_string(),
+            }),
+        ));
+    }
+
     match actions.get(&payload.action_id).await {
         Some(_) => Ok(StatusCode::NO_CONTENT),
         None => Err((
@@ -232,6 +259,44 @@ async fn execute_action(
             }),
         )),
     }
+}
+
+async fn admin_devices(
+    Extension(auth): Extension<AuthService>,
+) -> Result<Json<AdminDevicesResponse>, (StatusCode, Json<ErrorResponse>)> {
+    let items = auth
+        .list_devices()
+        .await
+        .into_iter()
+        .map(|(device_id, device)| AdminDevice {
+            device_id,
+            device_name: device.device_name,
+        })
+        .collect();
+    Ok(Json(AdminDevicesResponse { items }))
+}
+
+async fn delete_admin_device(
+    Extension(auth): Extension<AuthService>,
+    Path(device_id): Path<String>,
+) -> Result<StatusCode, (StatusCode, Json<ErrorResponse>)> {
+    if auth.remove_device(&device_id).await {
+        return Ok(StatusCode::NO_CONTENT);
+    }
+
+    Err((
+        StatusCode::NOT_FOUND,
+        Json(ErrorResponse {
+            message: "device not found".to_string(),
+        }),
+    ))
+}
+
+fn bearer_token(headers: &HeaderMap) -> Option<&str> {
+    headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
 }
 
 async fn device_info() -> Json<DeviceInfoResponse> {
