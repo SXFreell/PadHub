@@ -3,8 +3,8 @@
   "private": true,
   "packageManager": "pnpm@10",
   "scripts": {
-    "lint": "echo \"No lint configured\"",
-    "test": "echo \"No tests configured\"",
-    "build": "echo \"No build configured\""
+    "lint": "pnpm --filter './apps/**' --filter './packages/**' lint",
+    "test": "pnpm --filter './apps/**' --filter './packages/**' test",
+    "build": "pnpm --filter './apps/**' --filter './packages/**' build"
   }
 }
