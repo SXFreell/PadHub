@@ -86,6 +86,16 @@ async fn admin_asset(axum::extract::Path(path): axum::extract::Path<String>) -> 
         "text/javascript; charset=utf-8"
     } else if path.ends_with(".css") {
         "text/css; charset=utf-8"
+    } else if path.ends_with(".svg") {
+        "image/svg+xml"
+    } else if path.ends_with(".png") {
+        "image/png"
+    } else if path.ends_with(".ico") {
+        "image/x-icon"
+    } else if path.ends_with(".woff2") {
+        "font/woff2"
+    } else if path.ends_with(".map") {
+        "application/json"
     } else {
         "application/octet-stream"
     };

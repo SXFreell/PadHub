@@ -40,8 +40,8 @@ async fn serves_embedded_admin_assets() {
     let html = String::from_utf8(body.to_vec()).unwrap();
     let asset_path = html
         .split('"')
-        .find(|segment| segment.starts_with("/assets/"))
-        .expect("expected embedded asset reference");
+        .find(|segment| segment.starts_with("/assets/") && segment.ends_with(".js"))
+        .expect("expected embedded javascript asset reference");
 
     let asset_response = app
         .router()
@@ -59,4 +59,7 @@ async fn serves_embedded_admin_assets() {
         asset_response.headers().get(CONTENT_TYPE).unwrap(),
         "text/javascript; charset=utf-8"
     );
+
+    let asset_body = to_bytes(asset_response.into_body(), usize::MAX).await.unwrap();
+    assert!(!asset_body.is_empty());
 }
