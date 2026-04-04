@@ -13,3 +13,7 @@ uuid = { version = "1", features = ["v4"] }
 
 [dev-dependencies]
 tower = "0.5"
+
+[[test]]
+name = "windows_contract"
+path = "tests/windows_contract.rs"
