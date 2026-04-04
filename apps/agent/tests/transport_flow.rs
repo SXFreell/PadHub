@@ -1,8 +1,8 @@
-use padhub_agent::{discovery, transport::ws::Session};
+use padhub_agent::transport::{http, ws::Session};
 
 #[test]
 fn device_info_route_returns_protocol_metadata() {
-    let response = discovery::device_info_response("PadHub Desktop", "1");
+    let response = http::device_info_route();
     assert_eq!(response.device_name, "PadHub Desktop");
     assert_eq!(response.protocol_version, "1");
 }

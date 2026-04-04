@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::admin::Panel;
 use crate::auth::AuthService;
+use crate::discovery::{device_info_response, DeviceInfoResponse};
 use crate::pairing::PairingService;
 
 #[derive(Deserialize)]
@@ -111,4 +112,8 @@ async fn catalog(
             message: "unauthorized".to_string(),
         }),
     ))
+}
+
+pub fn device_info_route() -> DeviceInfoResponse {
+    device_info_response("PadHub Desktop", "1")
 }
