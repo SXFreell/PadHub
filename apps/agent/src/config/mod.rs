@@ -1,6 +1,7 @@
-use std::fmt;
+use serde::{Deserialize, Serialize};
+use std::{fmt, net::SocketAddr};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PanelConfig {
     pub sections: Vec<String>,
 }
@@ -18,7 +19,7 @@ impl Default for PanelConfig {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AppConfig {
     pub admin_bind_addr: String,
     pub panel: PanelConfig,
@@ -47,7 +48,8 @@ impl fmt::Display for AdminError {
 impl std::error::Error for AdminError {}
 
 pub fn validate_admin_bind_addr(addr: &str) -> Result<(), AdminError> {
-    if addr.starts_with("127.0.0.1:") || addr.starts_with("[::1]:") {
+    let socket_addr: SocketAddr = addr.parse().map_err(|_| AdminError::LoopbackRequired)?;
+    if socket_addr.ip().is_loopback() {
         Ok(())
     } else {
         Err(AdminError::LoopbackRequired)
