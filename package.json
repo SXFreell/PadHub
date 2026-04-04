@@ -1,12 +1,12 @@
 {
   "name": "padhub",
   "private": true,
-  "packageManager": "pnpm@10",
+  "packageManager": "pnpm@10.33.0",
   "scripts": {
     "lint": "pnpm --filter './apps/**' --filter './packages/**' lint",
     "test": "pnpm --filter './apps/**' --filter './packages/**' test",
     "build": "pnpm --filter './apps/**' --filter './packages/**' build",
-    "build:release": "bash ./scripts/build-release.sh",
+    "build:release": "node ./scripts/build-release.mjs",
     "verify:mvp": "pnpm verify:desktop-mobile",
     "verify:desktop-mobile": "pnpm --dir packages/protocol test && pnpm --dir apps/admin-ui test && pnpm --dir apps/tablet-native lint && pnpm --dir apps/tablet-native test && cargo test --manifest-path apps/agent/Cargo.toml"
   }

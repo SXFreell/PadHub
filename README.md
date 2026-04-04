@@ -77,12 +77,12 @@ pnpm build:release
 
 ```text
 dist/release
-├── padhub-agent
+├── padhub-agent(.exe)
 └── README.txt
 ```
 
 其中：
-- `padhub-agent` 是 Rust Agent 的 release 可执行文件。
+- `padhub-agent(.exe)` 是 Rust Agent 的 release 可执行文件，Windows 下会输出 `padhub-agent.exe`。
 - 本地配置页会在构建阶段内嵌进 `padhub-agent`，运行时由 Agent 直接托管。
 - Android 客户端需要在 `apps/tablet-native` 中单独构建与打包。
 - 当前产物是桌面端可分发目录，不是完整安装器。
