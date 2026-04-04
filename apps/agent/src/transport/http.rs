@@ -1,0 +1,111 @@
+use axum::{
+    extract::{Extension, Json},
+    http::{HeaderMap, StatusCode},
+    response::IntoResponse,
+    routing::{get, post},
+    Router,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::auth::AuthService;
+use crate::pairing::PairingService;
+
+#[derive(Deserialize)]
+struct StartPairingRequest {
+    device_name: String,
+}
+
+#[derive(Serialize)]
+struct StartPairingResponse {
+    session_id: String,
+    code: String,
+}
+
+#[derive(Deserialize)]
+struct ConfirmPairingRequest {
+    session_id: String,
+    code: String,
+}
+
+#[derive(Serialize)]
+struct ConfirmPairingResponse {
+    device_token: String,
+}
+
+#[derive(Serialize)]
+struct CatalogResponse {
+    items: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct ErrorResponse {
+    message: String,
+}
+
+pub fn router(pairing: PairingService, auth: AuthService) -> Router {
+    Router::new()
+        .route("/api/pairing/start", post(start_pairing))
+        .route("/api/pairing/confirm", post(confirm_pairing))
+        .route("/api/catalog", get(catalog))
+        .layer(Extension(pairing))
+        .layer(Extension(auth))
+}
+
+async fn start_pairing(
+    Extension(pairing): Extension<PairingService>,
+    Json(payload): Json<StartPairingRequest>,
+) -> impl IntoResponse {
+    let session = pairing.start_pairing(&payload.device_name).await;
+    (
+        StatusCode::CREATED,
+        Json(StartPairingResponse {
+            session_id: session.session_id,
+            code: session.code,
+        }),
+    )
+}
+
+async fn confirm_pairing(
+    Extension(pairing): Extension<PairingService>,
+    Json(payload): Json<ConfirmPairingRequest>,
+) -> Result<Json<ConfirmPairingResponse>, (StatusCode, Json<ErrorResponse>)> {
+    match pairing
+        .confirm_pairing(&payload.session_id, &payload.code)
+        .await
+    {
+        Some(device) => Ok(Json(ConfirmPairingResponse {
+            device_token: device.device_token,
+        })),
+        None => Err((
+            StatusCode::BAD_REQUEST,
+            Json(ErrorResponse {
+                message: "invalid session or code".to_string(),
+            }),
+        )),
+    }
+}
+
+async fn catalog(
+    Extension(auth): Extension<AuthService>,
+    headers: HeaderMap,
+) -> Result<Json<CatalogResponse>, (StatusCode, Json<ErrorResponse>)> {
+    let token = headers
+        .get(axum::http::header::AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer ").map(|t| t.to_string()));
+
+    if let Some(token) = token {
+        if auth.authorize(&token).await.is_some() {
+            return Ok(Json(CatalogResponse {
+                items: vec!["pairing".to_string(), "sessions".to_string()],
+            }));
+        }
+    }
+
+    Err((
+        StatusCode::UNAUTHORIZED,
+        Json(ErrorResponse {
+            message: "unauthorized".to_string(),
+        }),
+    ))
+}
