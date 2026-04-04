@@ -19,4 +19,8 @@ impl Panel {
         self.sections = normalize_panel_sections(sections)?;
         Ok(())
     }
+
+    pub fn includes_section(&self, section: &str) -> bool {
+        self.sections.iter().any(|item| item == section)
+    }
 }

@@ -4,6 +4,7 @@ use serde_json::from_slice;
 use tower::ServiceExt;
 
 use padhub_agent::{
+    actions::ActionStore,
     admin::Panel,
     auth::AuthService,
     config::AppConfig,
@@ -20,10 +21,12 @@ struct AdminOverviewResponse {
 
 #[tokio::test]
 async fn device_info_route_returns_protocol_metadata() {
+    let config = AppConfig::default();
     let pairing = PairingService::new();
     let auth = AuthService::new(pairing.devices());
-    let panel = Panel::from_config(&AppConfig::default().panel);
-    let router = transport::http::router(pairing, auth, panel);
+    let panel = Panel::from_config(&config.panel);
+    let actions = ActionStore::new(config.actions);
+    let router = transport::http::router(pairing, auth, panel, actions);
 
     let request = Request::builder()
         .uri("/api/device-info")
@@ -41,10 +44,12 @@ async fn device_info_route_returns_protocol_metadata() {
 
 #[tokio::test]
 async fn admin_overview_route_is_available() {
+    let config = AppConfig::default();
     let pairing = PairingService::new();
     let auth = AuthService::new(pairing.devices());
-    let panel = Panel::from_config(&AppConfig::default().panel);
-    let router = transport::http::router(pairing, auth, panel);
+    let panel = Panel::from_config(&config.panel);
+    let actions = ActionStore::new(config.actions);
+    let router = transport::http::router(pairing, auth, panel, actions);
 
     let request = Request::builder()
         .uri("/api/admin/overview")

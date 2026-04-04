@@ -23,6 +23,20 @@ impl Default for PanelConfig {
 pub struct AppConfig {
     pub admin_bind_addr: String,
     pub panel: PanelConfig,
+    pub actions: Vec<DeviceActionConfig>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DeviceActionConfig {
+    pub id: String,
+    pub label: String,
+    pub kind: String,
+    pub section: String,
+    pub enabled: bool,
+    pub sort_order: u32,
+    pub command: Option<String>,
+    pub path: Option<String>,
+    pub args: Vec<String>,
 }
 
 impl Default for AppConfig {
@@ -30,6 +44,17 @@ impl Default for AppConfig {
         Self {
             admin_bind_addr: "127.0.0.1:0".to_string(),
             panel: PanelConfig::default(),
+            actions: vec![DeviceActionConfig {
+                id: "volume-mute".to_string(),
+                label: "切换静音".to_string(),
+                kind: "volume".to_string(),
+                section: "volume".to_string(),
+                enabled: true,
+                sort_order: 1,
+                command: None,
+                path: None,
+                args: vec![],
+            }],
         }
     }
 }

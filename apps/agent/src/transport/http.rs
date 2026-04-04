@@ -8,9 +8,10 @@ use axum::{
 use include_dir::{include_dir, Dir};
 use serde::{Deserialize, Serialize};
 
+use crate::actions::ActionStore;
 use crate::admin::Panel;
-use crate::config::normalize_panel_sections;
 use crate::auth::AuthService;
+use crate::config::normalize_panel_sections;
 use crate::discovery::{device_info_response, DeviceInfoResponse};
 use crate::pairing::PairingService;
 
@@ -59,12 +60,19 @@ struct UpdatePanelLayoutRequest {
     sections: Vec<String>,
 }
 
-pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Router {
+#[derive(Deserialize)]
+struct ExecuteActionRequest {
+    #[serde(rename = "actionId")]
+    action_id: String,
+}
+
+pub fn router(pairing: PairingService, auth: AuthService, panel: Panel, actions: ActionStore) -> Router {
     Router::new()
         .route("/", get(admin_index))
         .route("/assets/*path", get(admin_asset))
         .route("/api/pairing/start", post(start_pairing))
         .route("/api/pairing/confirm", post(confirm_pairing))
+        .route("/api/actions/execute", post(execute_action))
         .route("/api/catalog", get(catalog))
         .route("/api/admin/overview", get(admin_overview))
         .route("/api/admin/panel/layout", axum::routing::put(update_panel_layout))
@@ -73,6 +81,7 @@ pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Route
         .layer(Extension(pairing))
         .layer(Extension(auth))
         .layer(Extension(panel))
+        .layer(Extension(actions))
 }
 
 async fn admin_index() -> Result<Html<String>, StatusCode> {
@@ -207,6 +216,21 @@ async fn update_panel_layout(
                 }),
             )
         })
+}
+
+async fn execute_action(
+    Extension(actions): Extension<ActionStore>,
+    Json(payload): Json<ExecuteActionRequest>,
+) -> Result<StatusCode, (StatusCode, Json<ErrorResponse>)> {
+    match actions.get(&payload.action_id).await {
+        Some(_) => Ok(StatusCode::NO_CONTENT),
+        None => Err((
+            StatusCode::NOT_FOUND,
+            Json(ErrorResponse {
+                message: "action not found".to_string(),
+            }),
+        )),
+    }
 }
 
 async fn device_info() -> Json<DeviceInfoResponse> {

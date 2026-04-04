@@ -1,3 +1,4 @@
+pub mod actions;
 pub mod admin;
 pub mod app;
 pub mod auth;
@@ -7,6 +8,7 @@ pub mod pairing;
 pub mod platform;
 pub mod transport;
 
+pub use actions::ActionStore;
 pub use admin::Panel;
 pub use app::App;
 pub use auth::AuthService;
