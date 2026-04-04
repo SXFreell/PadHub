@@ -1,8 +1,9 @@
-export const protocolVersion = '1';
-
 export {
+  protocolVersion,
   actionKinds,
   mediaControlActions,
+} from './actions';
+export type {
   ActionKind,
   MediaControlAction,
   AgentAction,

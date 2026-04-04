@@ -1,3 +1,5 @@
+export const protocolVersion = '1';
+
 export const mediaControlActions = ['play_pause', 'next', 'previous', 'stop'] as const;
 export type MediaControlAction = (typeof mediaControlActions)[number];
 
