@@ -1,0 +1,10 @@
+{
+  "name": "padhub",
+  "private": true,
+  "packageManager": "pnpm@10",
+  "scripts": {
+    "lint": "echo \"No lint configured\"",
+    "test": "echo \"No tests configured\"",
+    "build": "echo \"No build configured\""
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@padhub/tablet",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "lint": "echo \"tablet lint not configured\"",
+    "test": "echo \"tablet tests not configured\"",
+    "build": "echo \"tablet build not configured\""
+  }
+}
