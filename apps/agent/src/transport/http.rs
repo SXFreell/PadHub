@@ -9,6 +9,7 @@ use include_dir::{include_dir, Dir};
 use serde::{Deserialize, Serialize};
 
 use crate::admin::Panel;
+use crate::config::normalize_panel_sections;
 use crate::auth::AuthService;
 use crate::discovery::{device_info_response, DeviceInfoResponse};
 use crate::pairing::PairingService;
@@ -53,6 +54,11 @@ struct ErrorResponse {
     message: String,
 }
 
+#[derive(Deserialize)]
+struct UpdatePanelLayoutRequest {
+    sections: Vec<String>,
+}
+
 pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Router {
     Router::new()
         .route("/", get(admin_index))
@@ -61,7 +67,9 @@ pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Route
         .route("/api/pairing/confirm", post(confirm_pairing))
         .route("/api/catalog", get(catalog))
         .route("/api/admin/overview", get(admin_overview))
+        .route("/api/admin/panel/layout", axum::routing::put(update_panel_layout))
         .route("/api/device-info", get(device_info))
+        .route("/*path", get(admin_spa))
         .layer(Extension(pairing))
         .layer(Extension(auth))
         .layer(Extension(panel))
@@ -105,6 +113,10 @@ async fn admin_asset(axum::extract::Path(path): axum::extract::Path<String>) -> 
         file.contents().to_vec(),
     )
         .into_response())
+}
+
+async fn admin_spa() -> Result<Html<String>, StatusCode> {
+    admin_index().await
 }
 
 async fn start_pairing(
@@ -172,6 +184,21 @@ async fn admin_overview() -> Json<AdminOverviewResponse> {
         status: "ok".to_string(),
         agent_version: env!("CARGO_PKG_VERSION").to_string(),
     })
+}
+
+async fn update_panel_layout(
+    Json(payload): Json<UpdatePanelLayoutRequest>,
+) -> Result<StatusCode, (StatusCode, Json<ErrorResponse>)> {
+    normalize_panel_sections(payload.sections)
+        .map(|_| StatusCode::NO_CONTENT)
+        .map_err(|_| {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(ErrorResponse {
+                    message: "invalid panel sections".to_string(),
+                }),
+            )
+        })
 }
 
 async fn device_info() -> Json<DeviceInfoResponse> {

@@ -1,6 +1,6 @@
 use axum::{
     body::{to_bytes, Body},
-    http::{header::CONTENT_TYPE, Request},
+    http::{header::CONTENT_TYPE, Request, StatusCode},
 };
 use tower::ServiceExt;
 
@@ -62,4 +62,33 @@ async fn serves_embedded_admin_assets() {
 
     let asset_body = to_bytes(asset_response.into_body(), usize::MAX).await.unwrap();
     assert!(!asset_body.is_empty());
+}
+
+#[tokio::test]
+async fn serves_admin_spa_routes_and_panel_layout_endpoint() {
+    let app = App::from_default();
+
+    let spa_response = app
+        .router()
+        .oneshot(Request::builder().uri("/settings").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(spa_response.status(), StatusCode::OK);
+
+    let layout_response = app
+        .router()
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri("/api/admin/panel/layout")
+                .header(CONTENT_TYPE, "application/json")
+                .body(Body::from(
+                    r#"{"sections":["volume","media","apps","shortcuts"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(layout_response.status(), StatusCode::NO_CONTENT);
 }
