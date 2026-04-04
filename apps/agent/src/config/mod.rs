@@ -55,3 +55,35 @@ pub fn validate_admin_bind_addr(addr: &str) -> Result<(), AdminError> {
         Err(AdminError::LoopbackRequired)
     }
 }
+
+#[derive(Debug)]
+pub enum ConfigError {
+    InvalidPanelSections,
+}
+
+impl fmt::Display for ConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidPanelSections => {
+                write!(f, "panel sections must be [volume, media, apps, shortcuts]")
+            }
+        }
+    }
+}
+
+impl std::error::Error for ConfigError {}
+
+pub fn normalize_panel_sections(sections: Vec<String>) -> Result<Vec<String>, ConfigError> {
+    let expected = vec![
+        "volume".to_string(),
+        "media".to_string(),
+        "apps".to_string(),
+        "shortcuts".to_string(),
+    ];
+
+    if sections == expected {
+        return Ok(sections);
+    }
+
+    Err(ConfigError::InvalidPanelSections)
+}
