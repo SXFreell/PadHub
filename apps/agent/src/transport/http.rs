@@ -49,6 +49,7 @@ pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Route
         .route("/api/pairing/start", post(start_pairing))
         .route("/api/pairing/confirm", post(confirm_pairing))
         .route("/api/catalog", get(catalog))
+        .route("/api/device-info", get(device_info))
         .layer(Extension(pairing))
         .layer(Extension(auth))
         .layer(Extension(panel))
@@ -114,6 +115,6 @@ async fn catalog(
     ))
 }
 
-pub fn device_info_route() -> DeviceInfoResponse {
-    device_info_response("PadHub Desktop", "1")
+async fn device_info() -> Json<DeviceInfoResponse> {
+    Json(device_info_response("PadHub Desktop", "1"))
 }

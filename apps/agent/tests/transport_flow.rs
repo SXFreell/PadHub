@@ -1,10 +1,36 @@
-use padhub_agent::transport::{http, ws::Session};
+use axum::body::{to_bytes, Body};
+use axum::http::{Request, StatusCode};
+use serde_json::from_slice;
+use tower::ServiceExt;
 
-#[test]
-fn device_info_route_returns_protocol_metadata() {
-    let response = http::device_info_route();
-    assert_eq!(response.device_name, "PadHub Desktop");
-    assert_eq!(response.protocol_version, "1");
+use padhub_agent::{
+    admin::Panel,
+    auth::AuthService,
+    config::AppConfig,
+    discovery::DeviceInfoResponse,
+    pairing::PairingService,
+    transport::{self, ws::Session},
+};
+
+#[tokio::test]
+async fn device_info_route_returns_protocol_metadata() {
+    let pairing = PairingService::new();
+    let auth = AuthService::new(pairing.devices());
+    let panel = Panel::from_config(&AppConfig::default().panel);
+    let router = transport::http::router(pairing, auth, panel);
+
+    let request = Request::builder()
+        .uri("/api/device-info")
+        .body(Body::empty())
+        .unwrap();
+
+    let response = router.oneshot(request).await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+
+    let body_bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let info: DeviceInfoResponse = from_slice(&body_bytes).unwrap();
+    assert_eq!(info.device_name, "PadHub Desktop");
+    assert_eq!(info.protocol_version, "1");
 }
 
 #[test]
