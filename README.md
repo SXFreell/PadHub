@@ -5,18 +5,19 @@ PadHub 是一个基于局域网通信的跨端桌面控制系统，目标是把�
 当前仓库提供一套 MVP 骨架：
 - `apps/agent`：使用 Rust 编写的本地 Agent，负责配置、发现、配对、传输与平台能力契约。
 - `apps/admin-ui`：运行在电脑本地的 Web 配置页，用于查看概览、同步固定面板布局与管理后续配置入口。
-- `apps/tablet`：平板端控制界面，当前已具备设备发现、配对、会话状态流与固定四卡片面板。
+- `apps/tablet-native`：React Native Android 平板端，当前已具备发现、两步配对、会话保持与固定四卡片控制面板。
+- `apps/tablet`：旧的 Web 原型平板端，仅保留作参考，不再作为最终交付目标。
 - `packages/protocol`：共享协议定义与测试。
 
 ## MVP 能力范围
 
 目前已经打通的能力包括：
 - 同一仓库下的 Agent、配置页、平板端与共享协议分层结构。
-- 平板端设备发现、首次配对与会话状态流。
+- Android 平板端设备发现、首次配对与会话状态流。
 - 固定四区块控制面板：`volume`、`media`、`apps`、`shortcuts`。
 - 本地配置页到 Agent 配置更新的最小接线。
-- macOS / Windows 共享能力契约：`set_volume`、`adjust_volume`、`toggle_mute`、`media_control`、`launch_app`、`run_shortcut`。
-- 仓库级验证命令 `pnpm verify:mvp`。
+- Windows 能力契约：`set_volume`、`adjust_volume`、`toggle_mute`、`media_control`、`launch_app`、`run_shortcut`。
+- 仓库级验证命令 `pnpm verify:desktop-mobile`。
 
 ## 当前目录结构
 
@@ -25,6 +26,7 @@ PadHub 是一个基于局域网通信的跨端桌面控制系统，目标是把�
 ├── apps
 │   ├── admin-ui
 │   ├── agent
+│   ├── tablet-native
 │   └── tablet
 ├── packages
 │   └── protocol
@@ -44,7 +46,7 @@ Rust 侧需要可用的 Rust 工具链与本地构建环境。
 ### 2. 运行仓库级验证
 
 ```bash
-pnpm verify:mvp
+pnpm verify:desktop-mobile
 ```
 
 该命令会依次执行：
@@ -52,7 +54,7 @@ pnpm verify:mvp
 ```bash
 pnpm --dir packages/protocol test
 pnpm --dir apps/admin-ui test
-pnpm --dir apps/tablet test
+pnpm --dir apps/tablet-native test
 cargo test --manifest-path apps/agent/Cargo.toml
 ```
 
@@ -61,7 +63,7 @@ cargo test --manifest-path apps/agent/Cargo.toml
 ```bash
 pnpm --dir packages/protocol test
 pnpm --dir apps/admin-ui test
-pnpm --dir apps/tablet test
+pnpm --dir apps/tablet-native test
 cargo test --manifest-path apps/agent/Cargo.toml
 ```
 
@@ -76,16 +78,14 @@ pnpm build:release
 ```text
 dist/release
 ├── padhub-agent
-├── admin-ui/
-├── tablet/
 └── README.txt
 ```
 
 其中：
 - `padhub-agent` 是 Rust Agent 的 release 可执行文件。
-- `admin-ui/` 是本地配置页静态资源。
-- `tablet/` 是平板端静态资源。
-- 当前产物是可分发目录，不是安装器。
+- 本地配置页会在构建阶段内嵌进 `padhub-agent`，运行时由 Agent 直接托管。
+- Android 客户端需要在 `apps/tablet-native` 中单独构建与打包。
+- 当前产物是桌面端可分发目录，不是完整安装器。
 
 ## 各端现状
 
@@ -104,20 +104,43 @@ dist/release
 
 ### Tablet（平板端）
 
-- 已具备设备发现、配对、会话状态流。
-- 已具备固定四卡片面板骨架：
+- `apps/tablet-native` 已具备设备发现、两步配对、会话状态流。
+- 已具备固定四卡片控制面板：
   - 音量
   - 媒体控制
   - 应用启动
   - 快捷操作
-- 当前卡片仍为最小 UI，占位多于真实控制能力。
+- 当前仍是最小可验证客户端，动作执行链路以本地 mock 数据为主，等待接入真实 Agent 接口。
+
+## Android 客户端构建说明
+
+当前 Android 客户端位于 `apps/tablet-native`，采用 React Native / Expo 风格工程组织。
+
+本地验证：
+
+```bash
+pnpm verify:desktop-mobile
+pnpm --dir apps/tablet-native test
+pnpm --dir apps/tablet-native lint
+```
+
+开发调试：
+
+```bash
+pnpm --dir apps/tablet-native start
+```
+
+说明：
+- `pnpm verify:desktop-mobile` 是仓库级主链路验证。
+- 该命令会启动 React Native 开发入口，后续可接 Android 模拟器或真机。
+- 生成 APK/安装包需要在 `apps/tablet-native` 基础上继续补齐 Android 打包流程。
 
 ## 设计约束
 
 这个 MVP 明确采用固定面板结构，而不是自由布局：
 - 固定区块顺序必须为 `volume`、`media`、`apps`、`shortcuts`。
 - Admin UI 与 Agent 都会校验这个固定结构。
-- 平台能力先收敛到 macOS / Windows 的交集，避免过早进入平台分叉实现。
+- 平台能力当前先收敛到 Windows，避免过早进入多平台执行分叉实现。
 
 ## 后续建议
 
