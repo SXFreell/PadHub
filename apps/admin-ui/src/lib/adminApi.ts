@@ -32,7 +32,7 @@ export type PairedDevice = {
   lastSeen: string;
 };
 
-const FIXED_LAYOUT_SECTIONS: LayoutSection[] = [
+export const FIXED_LAYOUT_SECTIONS: LayoutSection[] = [
   { id: "volume", title: "音量区块", actionConcept: "引用动作配置中心中的快捷操作" },
   { id: "media", title: "媒体区块", actionConcept: "引用动作配置中心中的快捷操作" },
   { id: "apps", title: "应用区块", actionConcept: "引用动作配置中心中的应用动作" },
@@ -49,7 +49,18 @@ export async function fetchLayout() {
     throw new Error("布局读取失败");
   }
 
-  return response.json() as Promise<{ sections: LayoutSection[] }>;
+  const data = (await response.json()) as { sections?: Array<Partial<LayoutSection> & { id: LayoutSectionId }> };
+
+  return {
+    sections: (data.sections ?? []).map((section) => {
+      const fallback = FIXED_LAYOUT_SECTIONS.find((item) => item.id === section.id);
+      return {
+        id: section.id,
+        title: section.title ?? fallback?.title ?? section.id,
+        actionConcept: section.actionConcept ?? fallback?.actionConcept ?? "引用动作配置中心中的动作"
+      };
+    })
+  };
 }
 
 export async function saveLayout(sectionIds: readonly LayoutSectionId[] = buildLayoutPayload()) {

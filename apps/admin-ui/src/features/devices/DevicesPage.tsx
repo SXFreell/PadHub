@@ -4,7 +4,7 @@ import { fetchPairedDevices, removeDeviceBinding, type PairedDevice } from "../.
 export function DevicesPage() {
   const [devices, setDevices] = useState<PairedDevice[]>([]);
   const [error, setError] = useState("");
-  const [deletingId, setDeletingId] = useState("");
+  const [deletingIds, setDeletingIds] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -29,7 +29,11 @@ export function DevicesPage() {
   }, []);
 
   async function handleRemove(deviceId: string) {
-    setDeletingId(deviceId);
+    if (deletingIds.includes(deviceId)) {
+      return;
+    }
+
+    setDeletingIds((previous) => [...previous, deviceId]);
     setError("");
     try {
       await removeDeviceBinding(deviceId);
@@ -37,7 +41,7 @@ export function DevicesPage() {
     } catch {
       setError("删除绑定失败，请稍后重试。");
     } finally {
-      setDeletingId("");
+      setDeletingIds((previous) => previous.filter((id) => id !== deviceId));
     }
   }
 
@@ -59,7 +63,7 @@ export function DevicesPage() {
               onClick={() => {
                 void handleRemove(device.id);
               }}
-              disabled={deletingId === device.id}
+              disabled={deletingIds.includes(device.id)}
             >
               删除绑定
             </button>

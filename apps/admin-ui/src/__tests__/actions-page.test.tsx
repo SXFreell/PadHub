@@ -27,3 +27,11 @@ it("renders action management as the single configuration entry", async () => {
   expect(await screen.findByText("打开 QQ 音乐")).toBeInTheDocument();
   expect(screen.getByText("静音")).toBeInTheDocument();
 });
+
+it("shows an error message when the action catalog cannot be loaded", async () => {
+  vi.mocked(fetchActionCatalog).mockRejectedValue(new Error("network"));
+
+  render(<ActionsPage />);
+
+  expect(await screen.findByText("动作列表加载失败，请稍后重试。")).toBeInTheDocument();
+});

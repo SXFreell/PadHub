@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
-import { buildLayoutPayload, fetchLayout, saveLayout, type LayoutSection } from "../../lib/adminApi";
+import {
+  buildLayoutPayload,
+  FIXED_LAYOUT_SECTIONS,
+  fetchLayout,
+  saveLayout,
+  type LayoutSection
+} from "../../lib/adminApi";
 
 export function LayoutPage() {
-  const [sections, setSections] = useState<LayoutSection[]>([]);
+  const [sections, setSections] = useState<LayoutSection[]>(FIXED_LAYOUT_SECTIONS);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -13,15 +19,12 @@ export function LayoutPage() {
         const data = await fetchLayout();
         if (active) {
           setSections(data.sections);
+          setMessage("");
         }
       } catch {
         if (active) {
-          setSections([
-            { id: "volume", title: "音量区块", actionConcept: "引用动作配置中心中的快捷操作" },
-            { id: "media", title: "媒体区块", actionConcept: "引用动作配置中心中的快捷操作" },
-            { id: "apps", title: "应用区块", actionConcept: "引用动作配置中心中的应用动作" },
-            { id: "shortcuts", title: "快捷区块", actionConcept: "引用动作配置中心中的快捷操作" }
-          ]);
+          setSections(FIXED_LAYOUT_SECTIONS);
+          setMessage("布局读取失败，当前展示本地默认区块。");
         }
       }
     }
