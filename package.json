@@ -5,6 +5,7 @@
   "scripts": {
     "lint": "pnpm --filter './apps/**' --filter './packages/**' lint",
     "test": "pnpm --filter './apps/**' --filter './packages/**' test",
-    "build": "pnpm --filter './apps/**' --filter './packages/**' build"
+    "build": "pnpm --filter './apps/**' --filter './packages/**' build",
+    "verify:mvp": "pnpm --dir packages/protocol test && pnpm --dir apps/admin-ui test && pnpm --dir apps/tablet test && cargo test --manifest-path apps/agent/Cargo.toml"
   }
 }
