@@ -6,6 +6,7 @@
     "lint": "pnpm --filter './apps/**' --filter './packages/**' lint",
     "test": "pnpm --filter './apps/**' --filter './packages/**' test",
     "build": "pnpm --filter './apps/**' --filter './packages/**' build",
+    "build:release": "bash ./scripts/build-release.sh",
     "verify:mvp": "pnpm --dir packages/protocol test && pnpm --dir apps/admin-ui test && pnpm --dir apps/tablet test && cargo test --manifest-path apps/agent/Cargo.toml"
   }
 }

@@ -65,6 +65,28 @@ pnpm --dir apps/tablet test
 cargo test --manifest-path apps/agent/Cargo.toml
 ```
 
+### 4. 构建发布目录
+
+```bash
+pnpm build:release
+```
+
+构建完成后会生成：
+
+```text
+dist/release
+├── padhub-agent
+├── admin-ui/
+├── tablet/
+└── README.txt
+```
+
+其中：
+- `padhub-agent` 是 Rust Agent 的 release 可执行文件。
+- `admin-ui/` 是本地配置页静态资源。
+- `tablet/` 是平板端静态资源。
+- 当前产物是可分发目录，不是安装器。
+
 ## 各端现状
 
 ### Agent（Rust）
