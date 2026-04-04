@@ -11,7 +11,6 @@ use serde::{Deserialize, Serialize};
 use crate::actions::ActionStore;
 use crate::admin::Panel;
 use crate::auth::AuthService;
-use crate::config::normalize_panel_sections;
 use crate::discovery::{device_info_response, DeviceInfoResponse};
 use crate::pairing::PairingService;
 
@@ -183,7 +182,7 @@ async fn catalog(
     if let Some(token) = token {
         if auth.authorize(&token).await.is_some() {
             return Ok(Json(CatalogResponse {
-                items: panel.sections.clone(),
+                items: panel.sections(),
             }));
         }
     }
@@ -204,9 +203,11 @@ async fn admin_overview() -> Json<AdminOverviewResponse> {
 }
 
 async fn update_panel_layout(
+    Extension(panel): Extension<Panel>,
     Json(payload): Json<UpdatePanelLayoutRequest>,
 ) -> Result<StatusCode, (StatusCode, Json<ErrorResponse>)> {
-    normalize_panel_sections(payload.sections)
+    panel
+        .update_sections(payload.sections)
         .map(|_| StatusCode::NO_CONTENT)
         .map_err(|_| {
             (

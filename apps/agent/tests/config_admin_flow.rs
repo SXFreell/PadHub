@@ -6,7 +6,7 @@ fn loads_default_config_and_exposes_admin_bind_address() {
     assert_eq!(config.admin_bind_addr, "127.0.0.1:0");
 
     let panel = Panel::from_config(&config.panel);
-    assert_eq!(panel.sections.len(), 4);
+    assert_eq!(panel.sections().len(), 4);
 }
 
 #[test]

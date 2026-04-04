@@ -4,7 +4,7 @@ use axum::{
 };
 use tower::ServiceExt;
 
-use padhub_agent::App;
+use padhub_agent::{actions::ActionStore, admin::Panel, auth::AuthService, config::AppConfig, pairing::PairingService, transport, App};
 
 #[tokio::test]
 async fn serves_embedded_admin_index_for_root_path() {
@@ -66,17 +66,26 @@ async fn serves_embedded_admin_assets() {
 
 #[tokio::test]
 async fn serves_admin_spa_routes_and_panel_layout_endpoint() {
-    let app = App::from_default();
+    let config = AppConfig::default();
+    let pairing = PairingService::new();
+    let auth = AuthService::new(pairing.devices());
+    let panel = Panel::from_config(&config.panel);
+    let router = transport::http::router(
+        pairing,
+        auth,
+        panel.clone(),
+        ActionStore::new(config.actions),
+    );
 
-    let spa_response = app
-        .router()
+    let spa_response = router
+        .clone()
         .oneshot(Request::builder().uri("/settings").body(Body::empty()).unwrap())
         .await
         .unwrap();
     assert_eq!(spa_response.status(), StatusCode::OK);
 
-    let layout_response = app
-        .router()
+    let layout_response = router
+        .clone()
         .oneshot(
             Request::builder()
                 .method("PUT")
@@ -91,9 +100,18 @@ async fn serves_admin_spa_routes_and_panel_layout_endpoint() {
         .unwrap();
 
     assert_eq!(layout_response.status(), StatusCode::NO_CONTENT);
+    assert_eq!(
+        panel.sections(),
+        vec![
+            "volume".to_string(),
+            "media".to_string(),
+            "apps".to_string(),
+            "shortcuts".to_string()
+        ]
+    );
 
-    let missing_api_response = app
-        .router()
+    let missing_api_response = router
+        .clone()
         .oneshot(
             Request::builder()
                 .uri("/api/unknown")
@@ -105,8 +123,7 @@ async fn serves_admin_spa_routes_and_panel_layout_endpoint() {
 
     assert_eq!(missing_api_response.status(), StatusCode::NOT_FOUND);
 
-    let api_root_response = app
-        .router()
+    let api_root_response = router
         .oneshot(Request::builder().uri("/api").body(Body::empty()).unwrap())
         .await
         .unwrap();
