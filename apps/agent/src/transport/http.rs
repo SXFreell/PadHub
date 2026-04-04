@@ -1,7 +1,7 @@
 use axum::{
     extract::{Extension, Json},
     http::{HeaderMap, StatusCode},
-    response::IntoResponse,
+    response::{Html, IntoResponse},
     routing::{get, post},
     Router,
 };
@@ -11,6 +11,8 @@ use crate::admin::Panel;
 use crate::auth::AuthService;
 use crate::discovery::{device_info_response, DeviceInfoResponse};
 use crate::pairing::PairingService;
+
+static ADMIN_INDEX: &str = include_str!("../../../admin-ui/dist/index.html");
 
 #[derive(Deserialize)]
 struct StartPairingRequest {
@@ -52,6 +54,7 @@ struct ErrorResponse {
 
 pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Router {
     Router::new()
+        .route("/", get(admin_index))
         .route("/api/pairing/start", post(start_pairing))
         .route("/api/pairing/confirm", post(confirm_pairing))
         .route("/api/catalog", get(catalog))
@@ -60,6 +63,10 @@ pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Route
         .layer(Extension(pairing))
         .layer(Extension(auth))
         .layer(Extension(panel))
+}
+
+async fn admin_index() -> Html<&'static str> {
+    Html(ADMIN_INDEX)
 }
 
 async fn start_pairing(

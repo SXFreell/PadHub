@@ -1,9 +1,9 @@
-use padhub_agent::{transport::ws, App};
+use padhub_agent::App;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let _app = App::from_default();
-    let mut session = ws::Session::new("bootstrap-1");
-    session.mark_heartbeat();
-    let _ = session.is_alive();
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let app = App::from_default();
+    let listener = tokio::net::TcpListener::bind(&app.config.admin_bind_addr).await?;
+    axum::serve(listener, app.router()).await?;
     Ok(())
 }
