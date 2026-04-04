@@ -91,4 +91,17 @@ async fn serves_admin_spa_routes_and_panel_layout_endpoint() {
         .unwrap();
 
     assert_eq!(layout_response.status(), StatusCode::NO_CONTENT);
+
+    let missing_api_response = app
+        .router()
+        .oneshot(
+            Request::builder()
+                .uri("/api/unknown")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(missing_api_response.status(), StatusCode::NOT_FOUND);
 }

@@ -1,5 +1,5 @@
 use axum::{
-    extract::{Extension, Json},
+    extract::{Extension, Json, OriginalUri},
     http::{HeaderMap, StatusCode},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
@@ -69,7 +69,7 @@ pub fn router(pairing: PairingService, auth: AuthService, panel: Panel) -> Route
         .route("/api/admin/overview", get(admin_overview))
         .route("/api/admin/panel/layout", axum::routing::put(update_panel_layout))
         .route("/api/device-info", get(device_info))
-        .route("/*path", get(admin_spa))
+        .fallback(get(admin_fallback))
         .layer(Extension(pairing))
         .layer(Extension(auth))
         .layer(Extension(panel))
@@ -117,6 +117,14 @@ async fn admin_asset(axum::extract::Path(path): axum::extract::Path<String>) -> 
 
 async fn admin_spa() -> Result<Html<String>, StatusCode> {
     admin_index().await
+}
+
+async fn admin_fallback(OriginalUri(uri): OriginalUri) -> Result<Html<String>, StatusCode> {
+    if uri.path().starts_with("/api/") {
+        return Err(StatusCode::NOT_FOUND);
+    }
+
+    admin_spa().await
 }
 
 async fn start_pairing(
