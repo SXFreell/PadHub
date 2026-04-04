@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useDiscovery } from "./features/discovery/useDiscovery";
+import { ControlPanelScreen } from "./features/panel/ControlPanelScreen";
 import { usePairing } from "./features/pairing/usePairing";
 import { useSession } from "./features/session/useSession";
 
@@ -106,6 +107,7 @@ export default function App() {
             <Text style={styles.sectionTitle}>已建立会话</Text>
             <Text style={styles.meta}>设备令牌：{state.deviceToken}</Text>
             <Text style={styles.meta}>已配对 Agent：{state.pairedAgentId}</Text>
+            <ControlPanelScreen />
           </View>
         ) : null}
 

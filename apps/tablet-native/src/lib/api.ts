@@ -1,4 +1,4 @@
-import { protocolVersion } from "@padhub/protocol";
+import { protocolVersion, type PanelSection } from "@padhub/protocol";
 
 export type DiscoveredAgent = {
   id: string;
@@ -17,6 +17,18 @@ export type PairingChallenge = {
 export type PairingTicket = {
   agentId: string;
   deviceToken: string;
+};
+
+export type PanelAction = {
+  id: string;
+  label: string;
+  section: PanelSection;
+};
+
+export type PanelSectionModel = {
+  id: PanelSection;
+  title: string;
+  actions: PanelAction[];
 };
 
 const mockAgents: DiscoveredAgent[] = [
@@ -38,6 +50,12 @@ const pairingSessions = new Map<
   }
 >();
 let pairingSequence = 0;
+const mockActions: PanelAction[] = [
+  { id: "action_volume_up", label: "音量 +10", section: "volume" },
+  { id: "action_media_play_pause", label: "播放 / 暂停", section: "media" },
+  { id: "action_open_notepad", label: "打开记事本", section: "apps" },
+  { id: "action_lock_screen", label: "锁定电脑", section: "shortcuts" }
+];
 
 export async function discoverAgents(): Promise<DiscoveredAgent[]> {
   await Promise.resolve();
@@ -77,4 +95,30 @@ export async function confirmPairing(sessionId: string, code: string): Promise<P
     agentId: session.agentId,
     deviceToken: `devtok_${session.agentId}`
   };
+}
+
+export async function fetchControlPanel(): Promise<PanelSectionModel[]> {
+  await Promise.resolve();
+
+  return [
+    { id: "volume", title: "音量", actions: mockActions.filter((item) => item.section === "volume") },
+    { id: "media", title: "媒体控制", actions: mockActions.filter((item) => item.section === "media") },
+    { id: "apps", title: "应用启动", actions: mockActions.filter((item) => item.section === "apps") },
+    {
+      id: "shortcuts",
+      title: "快捷操作",
+      actions: mockActions.filter((item) => item.section === "shortcuts")
+    }
+  ];
+}
+
+export async function executeAction(actionId: string): Promise<{ actionId: string }> {
+  await Promise.resolve();
+
+  const action = mockActions.find((item) => item.id === actionId);
+  if (!action) {
+    throw new Error("动作不存在");
+  }
+
+  return { actionId };
 }
